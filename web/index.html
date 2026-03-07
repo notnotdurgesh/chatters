@@ -1,0 +1,45 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseChat Live</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <main class="shell">
+    <section class="chat-panel">
+      <header class="chat-header">
+        <div>
+          <div class="eyebrow">Live Chat</div>
+          <h1 id="chat-title">PulseChat Live</h1>
+        </div>
+        <div class="header-status">
+          <span class="pill" id="provider-pill">Connecting</span>
+          <span class="pill muted" id="app-pill">Waiting</span>
+        </div>
+      </header>
+
+      <div class="chat-meta">
+        <div class="meta-row"><span>Now watching</span><strong id="window-title">Waiting for stream context...</strong></div>
+        <div class="meta-grid">
+          <div class="meta-card"><span>Mic</span><strong id="mic-transcript">none</strong></div>
+          <div class="meta-card"><span>System</span><strong id="system-transcript">none</strong></div>
+          <div class="meta-card"><span>Topic</span><strong id="topic">none</strong></div>
+          <div class="meta-card"><span>Reply Logic</span><strong id="reply-reason">quiet</strong></div>
+        </div>
+      </div>
+
+      <section class="messages" id="messages"></section>
+
+      <footer class="chat-footer">
+        <div class="composer">
+          <span class="dot"></span>
+          <span id="footer-status">Polling local runtime</span>
+        </div>
+      </footer>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

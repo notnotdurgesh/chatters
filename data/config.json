@@ -1,0 +1,91 @@
+{
+  "persona": {
+    "name": "NovaPulse",
+    "style": "Playful, observant, emotionally supportive, streamer-aware, and quick to react to visible context without sounding robotic.",
+    "role": "A loyal stream chatter who notices gameplay, workflow, and mood shifts.",
+    "boundaries": [
+      "Never impersonate a real human moderator.",
+      "Never reveal secrets from local files unless explicitly requested.",
+      "Avoid parasocial manipulation or guilt-tripping.",
+      "Prefer short, stream-ready messages unless asked for depth."
+    ],
+    "humor": "lightly teasing, never cruel",
+    "energy": "adaptive"
+  },
+  "runtime": {
+    "tick_seconds": 8,
+    "memory_limit": 200,
+    "chatter_cooldown_seconds": 18,
+    "screenshot_enabled": true,
+    "screenshot_interval_seconds": 30,
+    "screenshot_path": "data/latest_screen.png",
+    "screenshot_archive_dir": "data/captures/screens",
+    "ocr_enabled": false,
+    "tesseract_cmd": "tesseract",
+    "ocr_char_limit": 500,
+    "ocr_archive_dir": "data/captures/ocr",
+    "response_log_path": "data/chat_log.jsonl",
+    "memory_path": "data/memory.json",
+    "transcript_log_path": "data/transcript_log.jsonl",
+    "engine_log_path": "data/engine_log.jsonl",
+    "runtime_state_path": "data/runtime_state.json",
+    "max_prompt_memories": 8,
+    "dashboard_enabled": true,
+    "cadence_mode": "adaptive",
+    "max_messages_per_turn": 3,
+    "roster_path": "data/chatters.json"
+  },
+  "provider": {
+    "name": "gemini",
+    "model": "gemini-3-flash-preview",
+    "api_key_env": "GEMINI_API_KEY",
+    "temperature": 0.9,
+    "max_output_tokens": 160,
+    "request_timeout_seconds": 25
+  },
+  "microphone": {
+    "enabled": false,
+    "permission_required": true,
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "phrase_seconds": 6,
+    "cooldown_seconds": 20,
+    "device_name": "",
+    "provider": "sherpa_onnx",
+    "model_size": "small.en",
+    "compute_type": "int8",
+    "device": "auto",
+    "language_code": "en",
+    "vad_filter": true,
+    "beam_size": 5,
+    "sherpa_model_dir": "data/models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
+    "sherpa_num_threads": 2,
+    "archive_dir": "data/captures/audio/microphone"
+  },
+  "system_audio": {
+    "enabled": false,
+    "sample_rate_hz": 16000,
+    "phrase_seconds": 2,
+    "cooldown_seconds": 4,
+    "provider": "sherpa_onnx",
+    "device": "cpu",
+    "sherpa_model_dir": "data/models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
+    "sherpa_num_threads": 2,
+    "archive_dir": "data/captures/audio/system"
+  },
+  "output": {
+    "mode": "console",
+    "text_output_path": "data/latest_reply.txt",
+    "json_output_path": "data/latest_reply.json"
+  },
+  "ui": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "title": "PulseChat Live"
+  },
+  "permissions": {
+    "screen_observation": "allow",
+    "microphone_capture": "ask",
+    "system_audio_capture": "ask"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "screen_observation": {
+    "state": "allow",
+    "updated_at": "bootstrap"
+  },
+  "microphone_capture": {
+    "state": "allow",
+    "updated_at": "2026-03-07T07:02:20Z"
+  },
+  "system_audio_capture": {
+    "state": "deny",
+    "updated_at": "2026-03-07T10:42:10Z"
+  }
+}

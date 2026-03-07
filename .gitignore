@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Local environment
+.env
+.venv/
+venv/
+
+# Windows noise
+Thumbs.db
+Desktop.ini
+
+# Runtime-generated data
+/data/chat_log.jsonl
+/data/engine_log.jsonl
+/data/latest_reply.json
+/data/latest_reply.txt
+/data/latest_screen.png
+/data/memory.json
+/data/runtime_state.json
+/data/transcript_log.jsonl
+/data/captures/
+
+# Keep stable app data checked in
+!/data/config.json
+!/data/chatters.json
+!/data/permissions.json
+
+# Keep required speech model files
+!/data/models/
+!/data/models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/
+!/data/models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/*.onnx
+!/data/models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/tokens.txt
