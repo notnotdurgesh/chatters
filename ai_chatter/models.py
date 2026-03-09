@@ -19,7 +19,11 @@ class FocusContext:
 @dataclass
 class ScreenContext:
     screenshot_path: str = ""
-    ocr_text: str = ""
+    collected_at: str = field(default_factory=utc_now_iso)
+
+@dataclass
+class CameraContext:
+    image_path: str = ""
     collected_at: str = field(default_factory=utc_now_iso)
 
 
@@ -27,6 +31,7 @@ class ScreenContext:
 class TranscriptContext:
     text: str = ""
     source: str = ""
+    artifact_path: str = ""
     collected_at: str = field(default_factory=utc_now_iso)
 
 
@@ -44,11 +49,15 @@ class Event:
 class Observation:
     focus: FocusContext
     screen: ScreenContext
+    camera: CameraContext = field(default_factory=CameraContext)
     transcript: TranscriptContext = field(default_factory=TranscriptContext)
     system_audio: TranscriptContext = field(default_factory=TranscriptContext)
     notes: list[str] = field(default_factory=list)
     events: list[Event] = field(default_factory=list)
     conversation: dict = field(default_factory=dict)
+    changed_channels: list[str] = field(default_factory=list)
+    channel_updated_at: dict[str, str] = field(default_factory=dict)
+    context_version: int = 0
     collected_at: str = field(default_factory=utc_now_iso)
 
     def to_dict(self) -> dict:

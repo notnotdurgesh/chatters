@@ -28,8 +28,9 @@ class ConversationSnapshot:
 
 
 class ConversationManager:
-    def __init__(self, personality: PersonalityEngine) -> None:
+    def __init__(self, personality: PersonalityEngine, active_chatter_count: int = 3) -> None:
         self.personality = personality
+        self.active_chatter_count = max(1, int(active_chatter_count))
         self.topic_history: deque[str] = deque(maxlen=10)
         self.streamer_lines: deque[str] = deque(maxlen=8)
         self.system_audio_lines: deque[str] = deque(maxlen=8)
@@ -42,7 +43,6 @@ class ConversationManager:
             observation.focus.window_title,
             observation.transcript.text,
             observation.system_audio.text,
-            observation.screen.ocr_text,
         ]))
         if topic and topic_score >= 0.45 and (not self.topic_history or self.topic_history[-1] != topic):
             self.topic_history.append(topic)
@@ -56,7 +56,7 @@ class ConversationManager:
 
         direct_address_score = self._direct_address_score(transcript)
         likely_targets = self._detect_targets(transcript, recent_speakers, direct_address_score)
-        relevant_chatters = [item["username"] for item in self.personality.select_relevant_chatters(topic_labels, likely_targets)]
+        relevant_chatters = [item["username"] for item in self.personality.select_relevant_chatters(topic_labels, likely_targets, count=self.active_chatter_count)]
         should_reply, reason = self._should_reply(observation, likely_targets, source_confidence, topic_score, direct_address_score)
         return ConversationSnapshot(
             current_topic=topic,
@@ -76,12 +76,10 @@ class ConversationManager:
     def _source_confidence(self, observation: Observation) -> dict[str, float]:
         mic = self._text_confidence(observation.transcript.text, base=0.95)
         system = self._text_confidence(observation.system_audio.text, base=0.72)
-        ocr = self._text_confidence(observation.screen.ocr_text, base=0.62)
-        title = self._text_confidence(observation.focus.window_title, base=0.58)
+        title = self._text_confidence(observation.focus.window_title, base=0.85)
         return {
             "microphone": mic,
             "system_audio": system,
-            "ocr": ocr,
             "window_title": title,
         }
 
@@ -104,7 +102,6 @@ class ConversationManager:
         candidates = [
             (observation.transcript.text, source_confidence.get("microphone", 0.0)),
             (observation.system_audio.text, source_confidence.get("system_audio", 0.0)),
-            (observation.screen.ocr_text, source_confidence.get("ocr", 0.0)),
             (observation.focus.window_title, source_confidence.get("window_title", 0.0)),
         ]
         best_text = ""
@@ -167,8 +164,8 @@ class ConversationManager:
             return True, "streamer_spoke"
         if any(event.kind in {"STREAMER_QUESTION", "CHAT_DIRECTED_SPEECH"} for event in observation.events):
             return True, "directed_speech"
-        if any(event.kind in {"LIKELY_FRICTION", "NEW_VISIBLE_TEXT", "APP_SWITCH"} for event in observation.events) and topic_score >= 0.45:
-            return True, "important_event"
+        if any(event.kind in {"LIKELY_FRICTION", "NEW_VISIBLE_TEXT", "APP_SWITCH", "DEEP_FOCUS"} for event in observation.events) and topic_score >= 0.45:
+            return True, "context_event"
         if source_confidence.get("system_audio", 0.0) >= 0.68 and topic_score >= 0.52:
             return True, "system_audio_context"
         if likely_targets and direct_address_score >= 0.22:

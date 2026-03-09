@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseChat OBS Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/app.css" />
+  <style>
+    /* ─── Studio Layout ─── */
+    body.obs-mode {
+      background: transparent !important; /* Fully transparent for OBS capture */
+      margin: 0;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+
+    /* Removed #obs-screen styles */
+
+    #obs-camera {
+      position: absolute;
+      top: 24px;
+      left: 24px;
+      width: 320px;
+      height: 180px; /* 16:9 ratio */
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.1); /* thinner, subtle border */
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      z-index: 10;
+      transform: scaleX(-1); /* mirror layout */
+      background: transparent;
+      cursor: grab;
+    }
+    #obs-camera:active { cursor: grabbing; }
+
+    body.obs-mode .chat-container {
+      position: absolute;
+      top: 220px; /* immediately below camera initially */
+      left: 24px;
+      height: 500px;
+      width: 320px; /* match camera width */
+      z-index: 10;
+      background: transparent !important;
+      justify-content: flex-end; /* forces bottom-up alignment */
+      cursor: grab;
+    }
+    body.obs-mode .chat-container:active { cursor: grabbing; }
+
+    /* Start Button Overlay */
+    #studio-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.95);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    
+    #start-broadcast-btn {
+      padding: 16px 32px;
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 20px;
+      font-weight: 600;
+      font-family: 'Outfit', sans-serif;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+      transition: all 0.2s;
+    }
+    #start-broadcast-btn:hover {
+      background: #2563eb;
+      transform: translateY(-2px);
+    }
+    
+    .overlay-text {
+      color: #94a3b8;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      max-width: 400px;
+      text-align: center;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body class="obs-mode">
+  
+  <!-- Screen capture removed -->
+  <video id="obs-camera" autoplay playsinline muted></video>
+
+  <div class="chat-container" id="chat-draggable">
+    <!-- Hidden entirely so JS doesn't crash but UI stays perfectly clean -->
+    <header class="chat-header" style="display: none !important; opacity: 0; position: absolute; pointer-events: none;">
+      <h1 id="chat-title">PulseChat Live</h1>
+      <span class="pill pill-live" id="provider-pill">Connecting</span>
+    </header>
+
+    <section class="messages" id="messages"></section>
+
+    <!-- Hidden in OBS mode by CSS, but keeps app.js from crashing -->
+    <div class="typing-bar" id="typing-bar" style="display: none !important;"></div>
+  </div>
+
+  <div id="studio-overlay" style="display: none;">
+    <button id="start-broadcast-btn">Initialize Camera</button>
+    <div class="overlay-text" id="overlay-status">
+      Permission Required.<br>
+      <b>In OBS:</b> Right-click this source -> select "Interact" -> click Allow!<br>
+      <b>In Chrome:</b> Just click the button above.
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script>
+    // --- Draggable Logic ---
+    window.isDragging = false;
+    
+    function makeDraggable(el) {
+      let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+      el.onmousedown = dragMouseDown;
+
+      function dragMouseDown(e) {
+        e = e || window.event;
+        // Don't drag if clicking inside messages (let them scroll if needed)
+        if (e.target.closest('.message') || e.target.tagName.toLowerCase() === 'svg') return;
+        e.preventDefault();
+        window.isDragging = true;
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        document.onmouseup = closeDragElement;
+        document.onmousemove = elementDrag;
+      }
+
+      function elementDrag(e) {
+        e = e || window.event;
+        e.preventDefault();
+        pos1 = pos3 - e.clientX;
+        pos2 = pos4 - e.clientY;
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        el.style.top = (el.offsetTop - pos2) + "px";
+        el.style.left = (el.offsetLeft - pos1) + "px";
+      }
+
+      function closeDragElement() {
+        document.onmouseup = null;
+        document.onmousemove = null;
+        window.isDragging = false;
+        
+        // Save layout state to backend
+        const cam = document.getElementById("obs-camera");
+        const chat = document.getElementById("chat-draggable");
+        fetch("/api/layout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            camera: { top: cam.style.top, left: cam.style.left },
+            chat: { top: chat.style.top, left: chat.style.left }
+          })
+        }).catch(err => console.error("Failed to save layout:", err));
+      }
+    }
+
+    makeDraggable(document.getElementById("obs-camera"));
+    makeDraggable(document.getElementById("chat-draggable"));
+
+    // --- WebRTC Logic ---
+    async function initBroadcast() {
+      try {
+        // Step 1: Request webcam
+        const cameraStream = await navigator.mediaDevices.getUserMedia({ 
+          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false 
+        });
+        document.getElementById("obs-camera").srcObject = cameraStream;
+        
+        // Hide overlay, we are live
+        document.getElementById("studio-overlay").style.display = "none";
+        return true;
+      } catch (err) {
+        console.error("Auto-initialization failed:", err);
+        return false;
+      }
+    }
+
+    // Manual fallback
+    document.getElementById("start-broadcast-btn").addEventListener("click", async () => {
+      const success = await initBroadcast();
+      if (!success) {
+        alert("Camera access denied. Please allow camera permissions to use the OBS overlay.");
+      }
+    });
+
+    // Auto-attempt on load
+    window.addEventListener("load", async () => {
+      // Try twice with a small gap
+      let success = await initBroadcast();
+      if (!success) {
+        setTimeout(async () => {
+          success = await initBroadcast();
+          if (!success) {
+            // Only show the overlay if we absolutely need a user gesture
+            document.getElementById("studio-overlay").style.display = "flex";
+          }
+        }, 1000);
+      }
+    });
+  </script>
+</body>
+</html>
+

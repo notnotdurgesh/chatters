@@ -5,10 +5,10 @@
   },
   "microphone_capture": {
     "state": "allow",
-    "updated_at": "2026-03-07T07:02:20Z"
+    "updated_at": "bootstrap"
   },
   "system_audio_capture": {
-    "state": "deny",
-    "updated_at": "2026-03-07T10:42:10Z"
+    "state": "allow",
+    "updated_at": "bootstrap"
   }
 }

@@ -1,5 +1,7 @@
-﻿from ai_chatter.app import main
+﻿import os
+from ai_chatter.app import main
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    code = main()
+    os._exit(code)

@@ -3,43 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PulseChat Live</title>
+  <title>PulseChat Popout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
-  <main class="shell">
-    <section class="chat-panel">
-      <header class="chat-header">
-        <div>
-          <div class="eyebrow">Live Chat</div>
-          <h1 id="chat-title">PulseChat Live</h1>
-        </div>
-        <div class="header-status">
-          <span class="pill" id="provider-pill">Connecting</span>
-          <span class="pill muted" id="app-pill">Waiting</span>
-        </div>
-      </header>
-
-      <div class="chat-meta">
-        <div class="meta-row"><span>Now watching</span><strong id="window-title">Waiting for stream context...</strong></div>
-        <div class="meta-grid">
-          <div class="meta-card"><span>Mic</span><strong id="mic-transcript">none</strong></div>
-          <div class="meta-card"><span>System</span><strong id="system-transcript">none</strong></div>
-          <div class="meta-card"><span>Topic</span><strong id="topic">none</strong></div>
-          <div class="meta-card"><span>Reply Logic</span><strong id="reply-reason">quiet</strong></div>
-        </div>
+  <div class="chat-container">
+    <header class="chat-header">
+      <div class="header-left">
+        <h1 id="chat-title">PulseChat Live</h1>
       </div>
+      <div class="header-right">
+        <span class="pill pill-live" id="provider-pill">Connecting</span>
+        <button id="popout-btn" class="icon-btn" title="Popout Chat">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
 
-      <section class="messages" id="messages"></section>
+    <section class="messages" id="messages"></section>
 
-      <footer class="chat-footer">
-        <div class="composer">
-          <span class="dot"></span>
-          <span id="footer-status">Polling local runtime</span>
-        </div>
-      </footer>
-    </section>
-  </main>
+    <div class="typing-bar" id="typing-bar"></div>
+  </div>
+
   <script src="/app.js"></script>
 </body>
 </html>

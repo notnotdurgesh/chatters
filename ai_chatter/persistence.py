@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import threading
 
 from ai_chatter.models import ChatterMessage, MemoryItem, utc_now_iso
 
@@ -11,6 +12,7 @@ class MemoryStore:
         self.path = path
         self.limit = limit
         self.items: list[MemoryItem] = []
+        self.lock = threading.RLock()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._load()
 
@@ -27,17 +29,20 @@ class MemoryStore:
         clean = value.strip()
         if not clean:
             return
-        if any(item.kind == kind and item.value == clean for item in self.items[-20:]):
-            return
-        self.items.append(MemoryItem(kind=kind, value=clean))
-        self.items = self.items[-self.limit :]
-        self._save()
+        with self.lock:
+            if any(item.kind == kind and item.value == clean for item in self.items[-20:]):
+                return
+            self.items.append(MemoryItem(kind=kind, value=clean))
+            self.items = self.items[-self.limit :]
+            self._save()
 
     def recent(self, count: int = 8) -> list[MemoryItem]:
-        return self.items[-count:]
+        with self.lock:
+            return list(self.items[-count:])
 
     def recent_by_kind(self, kind: str, count: int = 8) -> list[MemoryItem]:
-        return [item for item in self.items if item.kind == kind][-count:]
+        with self.lock:
+            return [item for item in self.items if item.kind == kind][-count:]
 
     def _save(self) -> None:
         self.path.write_text(
@@ -94,10 +99,30 @@ class RuntimeStateStore:
 
 
 class ArtifactStore:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, keep_recent: int = 15) -> None:
         self.root = root
+        self.keep_recent = max(1, keep_recent)
         self.root.mkdir(parents=True, exist_ok=True)
 
     def reserve_path(self, prefix: str, suffix: str) -> Path:
         stamp = utc_now_iso().replace(":", "-")
+        self._cleanup_old_artifacts(prefix, suffix)
         return self.root / f"{stamp}_{prefix}{suffix}"
+
+    def _cleanup_old_artifacts(self, prefix: str, suffix: str) -> None:
+        try:
+            files = list(self.root.glob(f"*_{prefix}{suffix}"))
+            if len(files) <= self.keep_recent:
+                return
+            # Sort by modified time (oldest first)
+            files.sort(key=lambda p: p.stat().st_mtime)
+            
+            # Delete everything except the most recent N
+            to_delete = files[:-self.keep_recent]
+            for f in to_delete:
+                try:
+                    f.unlink()
+                except OSError:
+                    pass
+        except Exception:
+            pass

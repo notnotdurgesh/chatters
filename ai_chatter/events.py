@@ -8,7 +8,6 @@ from ai_chatter.models import Event, Observation
 @dataclass
 class EventState:
     last_focus_signature: str = ""
-    last_ocr_excerpt: str = ""
     quiet_ticks: int = 0
     repeated_app_ticks: int = 0
 
@@ -24,15 +23,11 @@ class EventDetector:
             events.append(Event(kind="APP_SWITCH", detail=focus_signature))
             self.state.last_focus_signature = focus_signature
             self.state.repeated_app_ticks = 0
+            self.state.quiet_ticks = 0
         else:
             self.state.repeated_app_ticks += 1
             if self.state.repeated_app_ticks >= 3 and observation.focus.window_title:
                 events.append(Event(kind="DEEP_FOCUS", detail=focus_signature))
-
-        ocr_excerpt = observation.screen.ocr_text[:160].strip()
-        if ocr_excerpt and ocr_excerpt != self.state.last_ocr_excerpt:
-            events.append(Event(kind="NEW_VISIBLE_TEXT", detail=ocr_excerpt))
-            self.state.last_ocr_excerpt = ocr_excerpt
 
         transcript_text = observation.transcript.text.strip()
         if transcript_text:
@@ -47,8 +42,12 @@ class EventDetector:
             self.state.quiet_ticks = 0
         else:
             self.state.quiet_ticks += 1
-            if self.state.quiet_ticks >= 3:
+            if self.state.quiet_ticks >= 3 and self.state.quiet_ticks < 60:
+                # Roughly 3-60 ticks = 1 to 15 seconds of quiet
                 events.append(Event(kind="QUIET_STRETCH", detail=f"{self.state.quiet_ticks} low-activity ticks"))
+            elif self.state.quiet_ticks >= 600:
+                # Roughly 2-3 minutes of dead silence and no window changes
+                events.append(Event(kind="STREAMER_AFK", detail="Streamer appears away from keyboard"))
 
         if observation.focus.app_name == "obs64.exe":
             events.append(Event(kind="SETUP_MODE", detail="OBS is focused"))

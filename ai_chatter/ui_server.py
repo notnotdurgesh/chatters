@@ -24,7 +24,28 @@ class ChatUiHandler(SimpleHTTPRequestHandler):
             return
         if parsed.path == "/":
             self.path = "/index.html"
+        elif parsed.path == "/obs":
+            self.path = "/obs.html"
         return super().do_GET()
+
+    def do_POST(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/layout":
+            content_length = int(self.headers.get("Content-Length", 0))
+            try:
+                data = json.loads(self.rfile.read(content_length).decode("utf-8"))
+                layout_path = self.data_dir / "layout.json"
+                layout_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"status":"ok"}')
+            except Exception as e:
+                self.send_response(HTTPStatus.BAD_REQUEST)
+                self.end_headers()
+            return
+        self.send_response(HTTPStatus.NOT_FOUND)
+        self.end_headers()
 
     def _serve_state(self) -> None:
         runtime_state = self._read_json(self.data_dir / "runtime_state.json", {})
@@ -40,8 +61,11 @@ class ChatUiHandler(SimpleHTTPRequestHandler):
             "system_audio_source": runtime_state.get("system_audio_source", ""),
             "conversation": runtime_state.get("conversation", {}),
             "pending_messages": runtime_state.get("pending_messages", 0),
+            "inflight_generations": runtime_state.get("inflight_generations", 0),
+            "typing_usernames": runtime_state.get("typing_usernames", []),
             "provider_error": runtime_state.get("provider_error", ""),
             "chat_log": chat_log,
+            "layout": self._read_json(self.data_dir / "layout.json", {}),
             "server_time": time.time(),
         }
         body = json.dumps(payload).encode("utf-8")
