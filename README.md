@@ -1,133 +1,104 @@
-# AI Chatter
+# 🌌 PulseChat: Pro AI Context Engine & Stream Companion
 
-## Run the chat engine
+PulseChat is a state-of-the-art AI companion suite designed for creators, streamers, and power users. It combines real-time multimodal sensing with a high-performance persona director to create an AI experience that "sees" what you see and reacts to your world with perfect context.
 
+---
+
+## ✨ Key Features
+
+### 🧠 Context-Aware Brain
+*   **Multimodal Vision**: Powered by `gemini-3.1-flash-lite-preview` for lighting-fast reasoning.
+*   **Smart Screen Sensing**: Restricted to your **second (right-most) monitor** only, ensuring privacy and focused analysis of your gameplay or workspace.
+*   **Deep Transcripts**: Real-time microphone and desktop audio analysis using Deepgram Nova-2.
+
+### 🎥 Streamer-First OBS Overlay
+*   **Zero-Click Initialization**: The overlay automatically starts your camera and UI without needing manual button prompts.
+*   **Premium Glassmorphism**: A stunning, transparent "glass" interface that remains readable over any background.
+*   **Twitch-Style Layout**: High-density message stacking with avatar badges, optimized for vertical stream sidebars.
+*   **Monitor Separation**: Allows you to run the overlay in OBS while the AI independently watches your secondary screen.
+
+### 🎛️ PulseChat Control Panel
+*   **Persona Director**: Effortlessly manage a roster of multiple AI chatters. Tweak their "activity weight" on the fly to control how chatty they are.
+*   **Brain Trace**: Real-time console logs showing the AI's internal reasoning, event detection (`DEEP_FOCUS`, `QUIET_STRETCH`), and sensing status.
+*   **Hardware Monitoring**: Instant visibility into what the AI is currently focused on, listening to, or "seeing".
+
+---
+
+## 🚀 Quick Start
+
+### 1. Prerequisites
+*   **Python 3.10+**
+*   **Windows OS** (required for native screen/audio sensing hooks)
+
+### 2. Installation
 ```powershell
-python main.py --ticks 0
+# Clone the repository
+git clone https://github.com/notnotdurgesh/chatters.git
+cd chatters
+
+# Install dependencies
+pip install -r requirements.txt
 ```
 
-## STT provider choices
-
-Microphone and system-audio transcription now support these providers in [data/config.json](data/config.json):
-
-- `sherpa_onnx`: local, fast, no API cost
-- `deepgram`: cloud STT, stronger transcription quality for daily use
-- `accurate`: local Whisper-family fallback for slower offline transcription
-
-Recommended Deepgram setup for daily use:
-
-- provider: `deepgram`
-- model: `nova-2`
-
-That is the budget-conscious default wired into the app because it is a practical quality/cost choice for short chunk transcription. If you want to spend more for better accuracy later, switch to `nova-3`.
-
-Set your Deepgram key:
-
+### 3. API Keys
+Create a `.env` file or set environment variables:
 ```powershell
-setx DEEPGRAM_API_KEY "your-key"
+# Required for AI Reasoning
+setx GEMINI_API_KEY "your_gemini_key"
+
+# Required for High-Quality Audio Transcription
+setx DEEPGRAM_API_KEY "your_deepgram_key"
 ```
 
-Example microphone config:
-
-```json
-"microphone": {
-  "enabled": true,
-  "provider": "deepgram",
-  "phrase_seconds": 3,
-  "cooldown_seconds": 1,
-  "deepgram_api_key_env": "DEEPGRAM_API_KEY",
-  "deepgram_model": "nova-2",
-  "deepgram_smart_format": true
-}
-```
-
-## Run the local chat window
-
-Open another terminal and run:
-
+### 4. Zero-Friction Launch
+Run the unified launcher to boot the AI Engine, Web UI, and Control Panel all at once:
 ```powershell
-python serve_ui.py
+python start.py
 ```
+> [!TIP]
+> Use `python start.py --reset true` to clear all past memory and logs for a fresh broadcast session.
 
-Then open:
+---
 
-```text
-http://127.0.0.1:8787
-```
+## 🖥️ Usage & Workflow
 
+### **The Control Panel**
+The Command Center for your AI experience.
+- **Launch Main UI**: Opens the pulsating chat window in your browser.
+- **Launch OBS Overlay**: Specifically for streamers. Opens the zero-click transparent layout.
+- **Enabled Chatters**: Toggle specific AI personalities on/off and adjust their frequency sliders.
 
-## Reset runtime state
+### **OBS Studio Setup**
+1. Launch PulseChat using `start.py`.
+2. In OBS, add a **Browser Source**.
+3. Set the URL to `http://127.0.0.1:8787/obs`.
+4. Set dimensions (e.g., `1920x1080` or a custom sidebar size).
+5. **Transparency**: Right-click the source -> **Interact** if you need to manually click "Allow" on the camera prompt (though it usually auto-starts!).
 
-To clear generated memory, logs, latest outputs, and archived captures without touching code, config, chatters, or model files:
+---
 
-```powershell
-python reset_runtime.py
-```
+## 🛠️ Architecture
 
-Preview first:
+| Component | Responsibility | Tech |
+| :--- | :--- | :--- |
+| **Sensing** | High-speed screen cropping, audio capture, and window tracking. | `PIL`, `ctypes`, `OpenCV` |
+| **Brain** | Multi-chatter roster management and reasoning dispatch. | `Gemini 2.0/3.1 SDK` |
+| **Director** | Modern GUI for real-time persona and logic control. | `CustomTkinter` |
+| **UI** | Glassmorphic web interfaces and WebRTC broadcast layouts. | `HTML5`, `CSS Grid/Flex`, `JS` |
 
-```powershell
-python reset_runtime.py --dry-run
-```
+---
 
-If you also want the app to ask for permissions again on next boot:
+## ⚙️ Configuration (`data/config.json`)
 
-```powershell
-python reset_runtime.py --reset-permissions
-```
+Customize the core behavior of your engine:
+- `runtime.active_chatter_count`: How many AI personalities are in the room.
+- `provider.model`: Defaults to `gemini-3.1-flash-lite-preview` for the best balance of speed and cost.
+- `sensing.screenshot_interval_seconds`: How often the AI "looks" at your second monitor.
 
+---
 
-## Large chatter counts
+> [!IMPORTANT]
+> **Monitor Focus**: By design, PulseChat targets the **right-most** monitor for screenshots. Ensure your gameplay or primary work app is on the correct screen for the AI to react to it.
 
-If you increase `runtime.active_chatter_count`, the app now persists extra generated regulars in `data/generated_chatters.json`.
-That means large rooms like `32` keep stable usernames and character traits across runs instead of recycling the same few synthetic names.
-
-
-## Local multimodal provider
-
-The app now supports `ollama` as a fully local multimodal provider for screenshots/camera input.
-
-Recommended local model for this project:
-- `qwen2.5vl:3b`
-
-Reason:
-- better fit for screenshot-heavy understanding, UI text, documents, and visual reasoning while staying small enough for local parallel use
-
-Good fallback if you want a very simple broadly capable local model:
-- `gemma3:4b`
-
-### Ollama setup
-
-Install Ollama, then pull a model:
-
-```powershell
-ollama pull qwen2.5vl:3b
-```
-
-Optional Windows session tuning for more parallel local requests:
-
-```powershell
-$env:OLLAMA_NUM_PARALLEL="6"
-$env:OLLAMA_MAX_QUEUE="128"
-```
-
-Start Ollama normally so the local API is available on `http://127.0.0.1:11434`.
-
-### App config for local mode
-
-Set the provider block in `data/config.json` to:
-
-```json
-"provider": {
-  "name": "ollama",
-  "model": "qwen2.5vl:3b",
-  "ollama_base_url": "http://127.0.0.1:11434",
-  "ollama_keep_alive": "10m",
-  "ollama_num_ctx": 4096,
-  "temperature": 0.9,
-  "max_output_tokens": 160,
-  "request_timeout_seconds": 25
-}
-```
-
-When `provider.name` is `ollama`, live chatter generation stays local and the runtime stops trying Gemini-backed roster generation.
+---
+Developed with ❤️ for the next generation of AI-integrated streaming.
